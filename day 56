@@ -1,0 +1,39 @@
+*What I learnt from this task:*
+1. An MVP is not "less features". It’s "the full story, end to end"
+2. Continued capstone conversation from Day 55. Re-uploaded 10-Day Blueprint to keep context
+3. Had Claude review everything built through Day 5 before starting
+4. Pasted Complete the MVP & Deliver a Working Demo prompt
+5. Confirmed Day 6 features remaining and that we’ll use only free-tier tools/APIs/hosting
+6. Worked through milestones, adding every file in the exact location Claude specified
+7. Ran every command and followed manual steps for config + deploy
+8. Simplified 1 ambitious feature to a working version instead of shipping broken
+9. Debugged 1 routing issue with Claude. Fixed and re-tested
+10. Added footer: "Built with Claude as part of the AB Talks 60-Day Claude AI Challenge"
+11. Confirmed project runs successfully from start to finish locally
+12. Deployed latest version to [free-tier hosting platform]
+13. Verified deployed app works correctly
+14. Tested complete user flow on live app and captured screenshots
+15. Verified all features work together as a complete MVP
+16. Updated docs: README, API.md, DAY6-SUMMARY.md and did code cleanup
+17. Committed with meaningful message: `feat: MVP complete - Day6 features + live deploy`
+18. Pushed to GitHub
+19. Got Claude’s summary: MVP done. Day 7 = polish, edge cases, and demo prep
+20. Learned: "working" beats "perfect". Ship the loop first, then polish
+
+*Tools used:*
+1. Claude AI
+2. Complete the MVP & Deliver a Working Demo prompt
+3. Same capstone thread from Day 51-55
+4. Solution video
+5. Watched for MVP + deployment walkthrough
+6. Git + GitHub
+7. Project repo for MVP code + docs
+8. AB Talks challenge repo for Day56 folder
+9. Free-tier Hosting Platform
+10. Vercel/Netlify/Railway for live deployment
+11. Framework + Dev Server
+12. For local testing
+13. Browser
+14. Test full user flow + screenshots
+15. Screenshot tool
+16. Capture full flow + live app + footer
