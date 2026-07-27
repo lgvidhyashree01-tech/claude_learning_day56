@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Ledger — Task Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #E9E4D8;
+    --paper-dark: #DFD9C9;
+    --ink: #26313C;
+    --ink-soft: #5B6672;
+    --rule: #C7BC9F;
+    --margin-red: #B0413E;
+    --accent-brick: #B0413E;
+    --accent-moss: #4B6B53;
+    --accent-brass: #C99A3B;
+    --accent-slate: #4A5F73;
+    --shadow: rgba(38, 49, 60, 0.18);
+  }
+
+  *{ box-sizing: border-box; }
+  html, body{ margin: 0; padding: 0; min-height: 100%; }
+
+  body{
+    background:
+      repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, rgba(38,49,60,0.07) 36px),
+      var(--paper);
+    font-family: 'IBM Plex Sans', sans-serif;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 20px 100px;
+    min-height: 100vh;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+
+  .ledger{
+    width: 100%;
+    max-width: 760px;
+    background: var(--paper);
+    position: relative;
+    border: 1px solid var(--rule);
+    box-shadow: 0 18px 40px var(--shadow), 0 2px 0 var(--paper-dark);
+  }
+
+  .ledger::before{
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 56px;
+    width: 1px;
+    background: var(--margin-red);
+    opacity: 0.55;
+  }
+
+  header{ padding: 40px 40px 20px 76px; border-bottom: 2px solid var(--ink); position: relative; }
+  .eyebrow{ font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 10px; }
+  h1{ font-family: 'Special Elite', 'IBM Plex Mono', monospace; font-size: clamp(28px, 5vw, 38px); letter-spacing: 0.01em; margin: 0 0 8px; color: var(--ink); }
+  .subtitle{ font-size: 14.5px; color: var(--ink-soft); margin: 0 0 18px; }
+
+  .date-stamp{
+    position: absolute; top: 40px; right: 40px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft);
+    border: 1px solid var(--rule); padding: 6px 10px; transform: rotate(2deg);
+    background: var(--paper-dark); text-align: right;
+  }
+  .sync-status{ display: block; font-size: 10.5px; margin-top: 6px; letter-spacing: 0.04em; color: var(--ink-soft); }
+  .sync-status.saved{ color: var(--accent-moss); }
+  .sync-status.error{ color: var(--accent-brick); }
+
+  .progress-block{ display: flex; align-items: center; gap: 12px; }
+  .progress-track{ flex: 1; height: 6px; background: var(--paper-dark); border: 1px solid var(--rule); position: relative; overflow: hidden; }
+  .progress-fill{ height: 100%; background: var(--accent-moss); width: 0%; transition: width 0.25s ease; }
+  .progress-label{ font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); white-space: nowrap; }
+
+  .entry-form{ display: flex; flex-wrap: wrap; gap: 10px; padding: 24px 40px 20px 76px; border-bottom: 1px dashed var(--rule); align-items: flex-end; }
+  .field{ display: flex; flex-direction: column; gap: 4px; }
+  .field label{ font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+  .field-text{ flex: 1 1 200px; }
+  .field-tags{ flex: 1 1 160px; }
+
+  .entry-form input[type="text"], .entry-form input[type="date"], .entry-form select{
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 14.5px; color: var(--ink);
+    background: transparent; border: none; border-bottom: 1.5px solid var(--ink-soft);
+    padding: 7px 2px; outline: none;
+  }
+  .entry-form select{ font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; cursor: pointer; }
+  .entry-form input::placeholder{ color: #8B8674; }
+  .entry-form input:focus, .entry-form select:focus{ border-bottom-color: var(--accent-brick); }
+  .entry-form input:focus-visible, .entry-form select:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 3px; }
+
+  .add-btn{
+    font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--paper); background: var(--ink); border: none; padding: 10px 18px; cursor: pointer;
+    white-space: nowrap; transition: background 0.15s ease, transform 0.1s ease; height: 34px;
+  }
+  .add-btn:hover{ background: var(--accent-brick); }
+  .add-btn:active{ transform: scale(0.97); }
+  .add-btn:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 2px; }
+
+  .controls-row{ display: flex; flex-wrap: wrap; gap: 14px; padding: 18px 40px 0 76px; justify-content: space-between; align-items: center; }
+  .search-box{ display: flex; align-items: center; gap: 6px; border-bottom: 1.5px solid var(--rule); padding: 4px 2px; flex: 1 1 180px; max-width: 240px; }
+  .search-box svg{ flex-shrink: 0; opacity: 0.55; }
+  .search-box input{ border: none; background: transparent; outline: none; font-family: 'IBM Plex Sans', sans-serif; font-size: 13.5px; color: var(--ink); width: 100%; }
+  .search-box input::placeholder{ color: #8B8674; }
+
+  .right-controls{ display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .sort-box{ display: flex; align-items: center; gap: 6px; }
+  .sort-box label{ font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+  .sort-box select{ font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink); background: var(--paper-dark); border: 1px solid var(--rule); padding: 5px 8px; cursor: pointer; }
+
+  .select-toggle-btn{
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase;
+    background: var(--paper-dark); border: 1px solid var(--rule); color: var(--ink-soft);
+    padding: 6px 10px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .select-toggle-btn.active{ background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .select-toggle-btn:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 2px; }
+
+  .tag-filter-row{ display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 40px 0 76px; }
+  .tag-chip{
+    font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; padding: 3px 9px; border-radius: 10px;
+    border: 1px solid var(--rule); background: var(--paper-dark); color: var(--ink-soft); cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tag-chip:hover{ color: var(--ink); }
+  .tag-chip.active{ background: var(--accent-slate); color: var(--paper); border-color: var(--accent-slate); }
+  .tag-chip:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 2px; }
+
+  .tabs{ display: flex; gap: 2px; padding: 16px 40px 0 76px; }
+  .tab{
+    font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-soft); background: var(--paper-dark); border: 1px solid var(--rule); border-bottom: none;
+    padding: 8px 14px; cursor: pointer; transition: color 0.15s ease, background 0.15s ease;
+  }
+  .tab[aria-pressed="true"]{ color: var(--ink); background: var(--paper); font-weight: 600; box-shadow: inset 0 2px 0 var(--accent-brick); }
+  .tab:hover{ color: var(--ink); }
+  .tab:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 2px; }
+
+  .bulk-bar{
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 12px 40px 12px 76px; background: var(--paper-dark); border-bottom: 1px solid var(--rule);
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink);
+  }
+  .bulk-bar .bulk-actions{ display: flex; gap: 8px; flex-wrap: wrap; }
+  .bulk-btn{
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
+    background: var(--ink); color: var(--paper); border: none; padding: 6px 11px; cursor: pointer;
+  }
+  .bulk-btn.danger{ background: var(--accent-brick); }
+  .bulk-btn.ghost{ background: transparent; color: var(--ink-soft); border: 1px solid var(--rule); }
+  .bulk-btn:hover{ opacity: 0.85; }
+  .bulk-btn:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 2px; }
+
+  .list-wrap{ padding: 4px 40px 8px 0; border-bottom: 1px solid var(--rule); min-height: 80px; }
+  ul.entries{ list-style: none; margin: 0; padding: 0; }
+
+  .entry{
+    padding: 14px 0 14px 76px; position: relative; border-bottom: 1px solid rgba(38,49,60,0.08);
+    background: var(--paper);
+  }
+  .entry:last-child{ border-bottom: none; }
+  .entry.drag-over{ box-shadow: inset 0 2px 0 var(--accent-slate); }
+  .entry.dragging{ opacity: 0.4; }
+
+  .entry-row{ display: flex; align-items: flex-start; gap: 12px; }
+
+  .entry-num{ position: absolute; left: 24px; top: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); }
+  .drag-handle{
+    position: absolute; left: 4px; top: 14px; cursor: grab; color: var(--ink-soft);
+    font-size: 13px; letter-spacing: -1px; user-select: none; opacity: 0.6;
+  }
+  .drag-handle:hover{ opacity: 1; }
+
+  .select-checkbox{
+    flex-shrink: 0; width: 18px; height: 18px; border: 1.5px solid var(--ink-soft); background: transparent;
+    cursor: pointer; margin-top: 4px; display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .select-checkbox.checked{ background: var(--accent-slate); border-color: var(--accent-slate); }
+  .select-checkbox svg{ width: 11px; height: 11px; opacity: 0; }
+  .select-checkbox.checked svg{ opacity: 1; }
+  .select-checkbox:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 2px; }
+
+  .stamp-check{
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--ink-soft);
+    background: transparent; cursor: pointer; margin-top: 2px; display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.15s ease;
+  }
+  .stamp-check:hover{ border-color: var(--accent-moss); }
+  .stamp-check:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 2px; }
+  .stamp-check svg{ width: 13px; height: 13px; opacity: 0; transition: opacity 0.1s ease; }
+  .entry.done .stamp-check{ border-color: var(--accent-moss); background: var(--accent-moss); }
+  .entry.done .stamp-check svg{ opacity: 1; }
+
+  .entry-body{ flex: 1; min-width: 0; }
+  .entry-top-row{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .priority-dot{ width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(38,49,60,0.3); }
+  .priority-high{ background: var(--accent-brick); }
+  .priority-medium{ background: var(--accent-brass); }
+  .priority-low{ background: var(--accent-moss); }
+
+  .entry-text{ font-size: 15px; line-height: 1.5; word-break: break-word; cursor: text; flex: 1; min-width: 100px; }
+  .entry-text:hover{ text-decoration: underline dotted; text-decoration-color: var(--ink-soft); }
+  .entry.done .entry-text{ color: var(--ink-soft); text-decoration: line-through; text-decoration-color: var(--accent-brick); text-decoration-thickness: 1.5px; }
+
+  .edit-input{
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 15px; color: var(--ink); background: var(--paper-dark);
+    border: none; border-bottom: 1.5px solid var(--accent-brick); padding: 2px 4px; outline: none; flex: 1; min-width: 100px;
+  }
+
+  .pin-btn{ background: transparent; border: none; cursor: pointer; padding: 2px 4px; color: var(--rule); font-size: 14px; line-height: 1; flex-shrink: 0; }
+  .pin-btn.pinned{ color: var(--accent-brass); }
+  .pin-btn:hover{ color: var(--accent-brass); }
+  .pin-btn:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 2px; }
+
+  .meta-row{ display: flex; gap: 8px; margin-top: 5px; flex-wrap: wrap; align-items: center; }
+  .due-badge{ font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--ink-soft); border: 1px solid var(--rule); padding: 1px 6px; background: var(--paper-dark); }
+  .due-badge.overdue{ color: var(--accent-brick); border-color: var(--accent-brick); }
+
+  .tag-pill{
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; padding: 1px 7px; border-radius: 9px;
+    color: var(--paper); white-space: nowrap;
+  }
+  .subtask-progress-badge{ font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--ink-soft); border: 1px solid var(--rule); padding: 1px 6px; background: var(--paper-dark); }
+
+  .done-stamp{
+    font-family: 'Special Elite', monospace; font-size: 10px; letter-spacing: 0.1em; color: var(--accent-brick);
+    border: 1.5px solid var(--accent-brick); border-radius: 4px; padding: 1px 6px; transform: rotate(-9deg);
+    mix-blend-mode: multiply; white-space: nowrap; opacity: 0.85;
+  }
+
+  .entry-actions{ display: flex; gap: 1px; flex-shrink: 0; margin-top: -2px; }
+  .icon-btn{
+    background: transparent; border: none; color: var(--ink-soft); font-family: 'IBM Plex Mono', monospace;
+    font-size: 13.5px; line-height: 1; cursor: pointer; padding: 5px 6px; transition: color 0.15s ease;
+  }
+  .icon-btn:hover{ color: var(--accent-brick); }
+  .icon-btn:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 2px; }
+
+  .expand-btn{
+    background: transparent; border: none; color: var(--ink-soft); cursor: pointer; padding: 5px 4px;
+    font-size: 11px; transition: transform 0.15s ease;
+  }
+  .expand-btn.open{ transform: rotate(90deg); }
+  .expand-btn:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 2px; }
+
+  .details-panel{
+    margin: 10px 0 0 0; padding: 12px 14px; background: var(--paper-dark); border-left: 2px solid var(--rule);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  .details-block-label{ font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 6px; }
+
+  .notes-textarea{
+    width: 100%; min-height: 54px; font-family: 'IBM Plex Sans', sans-serif; font-size: 13.5px; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--rule); padding: 8px; resize: vertical; outline: none;
+  }
+  .notes-textarea:focus{ border-color: var(--accent-brick); }
+  .notes-textarea::placeholder{ color: #9A9480; }
+
+  .tags-editor{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tag-pill-removable{ display: inline-flex; align-items: center; gap: 5px; }
+  .tag-remove-x{ background: none; border: none; color: var(--paper); cursor: pointer; font-size: 11px; padding: 0; line-height: 1; opacity: 0.85; }
+  .tag-remove-x:hover{ opacity: 1; }
+  .tag-add-input{
+    font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; border: none; border-bottom: 1px solid var(--ink-soft);
+    background: transparent; outline: none; padding: 3px 2px; width: 100px; color: var(--ink);
+  }
+  .tag-add-input:focus{ border-bottom-color: var(--accent-brick); }
+
+  .subtasks-block{ display: flex; flex-direction: column; gap: 6px; }
+  .subtask-row{ display: flex; align-items: center; gap: 8px; }
+  .subtask-check{
+    flex-shrink: 0; width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--ink-soft);
+    background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .subtask-check.done{ background: var(--accent-moss); border-color: var(--accent-moss); }
+  .subtask-check svg{ width: 9px; height: 9px; opacity: 0; }
+  .subtask-check.done svg{ opacity: 1; }
+  .subtask-text{ font-size: 13px; flex: 1; }
+  .subtask-text.done{ color: var(--ink-soft); text-decoration: line-through; }
+  .subtask-del{ background: none; border: none; color: var(--ink-soft); cursor: pointer; font-size: 13px; padding: 2px 4px; }
+  .subtask-del:hover{ color: var(--accent-brick); }
+
+  .subtask-add-row{ display: flex; gap: 6px; margin-top: 2px; }
+  .subtask-add-row input{
+    flex: 1; font-family: 'IBM Plex Sans', sans-serif; font-size: 12.5px; border: none; border-bottom: 1px solid var(--ink-soft);
+    background: transparent; outline: none; padding: 4px 2px; color: var(--ink);
+  }
+  .subtask-add-row input:focus{ border-bottom-color: var(--accent-brick); }
+  .subtask-add-btn{
+    font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; text-transform: uppercase; background: var(--ink);
+    color: var(--paper); border: none; padding: 4px 9px; cursor: pointer;
+  }
+
+  .empty-state{ padding: 48px 40px 48px 76px; color: var(--ink-soft); font-size: 14.5px; font-style: italic; }
+
+  .ledger-footer{
+    display: flex; justify-content: space-between; align-items: center; padding: 16px 40px 16px 76px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: var(--ink-soft); flex-wrap: wrap; gap: 10px;
+  }
+  .footer-actions{ display: flex; gap: 16px; }
+  .clear-done, .reset-all{
+    background: transparent; border: none; color: var(--ink-soft); font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px; text-decoration: underline; cursor: pointer; padding: 2px;
+  }
+  .clear-done:hover, .reset-all:hover{ color: var(--accent-brick); }
+  .clear-done:disabled{ opacity: 0.35; cursor: default; text-decoration: none; }
+  .clear-done:focus-visible, .reset-all:focus-visible{ outline: 2px solid var(--accent-brick); outline-offset: 2px; }
+
+  .app-footer{ max-width: 760px; width: 100%; text-align: center; margin-top: 28px; font-family: 'IBM Plex Sans', sans-serif; font-size: 12.5px; color: var(--ink-soft); }
+
+  .loading-state{ padding: 60px 40px; text-align: center; color: var(--ink-soft); font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+
+  .snackbar{
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120%);
+    background: var(--ink); color: var(--paper); font-family: 'IBM Plex Sans', sans-serif; font-size: 13.5px;
+    padding: 12px 16px; display: flex; align-items: center; gap: 14px; box-shadow: 0 10px 24px var(--shadow);
+    transition: transform 0.2s ease; z-index: 50; max-width: 90vw;
+  }
+  .snackbar.visible{ transform: translateX(-50%) translateY(0); }
+  .snackbar-undo{
+    background: transparent; border: 1px solid var(--paper); color: var(--paper); font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; padding: 5px 10px; cursor: pointer; flex-shrink: 0;
+  }
+  .snackbar-undo:hover{ background: var(--paper); color: var(--ink); }
+
+  @media (max-width: 560px){
+    header{ padding: 32px 20px 20px 56px; }
+    .entry-form{ padding: 20px 20px 20px 56px; }
+    .controls-row{ padding: 16px 20px 0 56px; flex-direction: column; align-items: stretch; }
+    .search-box{ max-width: none; }
+    .tag-filter-row{ padding: 12px 20px 0 56px; }
+    .tabs{ padding: 14px 20px 0 56px; }
+    .bulk-bar{ padding: 12px 20px 12px 56px; }
+    .entry{ padding: 12px 12px 12px 56px; }
+    .entry-num{ left: 16px; }
+    .drag-handle{ display: none; }
+    .ledger-footer{ padding: 14px 20px 14px 56px; flex-direction: column; align-items: flex-start; }
+    .date-stamp{ position: static; display: inline-block; margin-top: 12px; transform: rotate(-1deg); text-align: left; }
+    .ledger::before{ left: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ledger" id="ledgerRoot">
+  <div class="loading-state" id="loadingState">Opening the ledger…</div>
+</div>
+
+<footer class="app-footer">
+  Built with Claude as part of the AB Talks 60-Day Claude AI Challenge.
+</footer>
+
+<div class="snackbar" id="snackbar">
+  <span id="snackbarText"></span>
+  <button class="snackbar-undo" id="snackbarUndoBtn">Undo</button>
+</div>
+
+<template id="appTemplate">
+  <header>
+    <p class="eyebrow">Entry Log</p>
+    <h1>Daily Ledger</h1>
+    <p class="subtitle">Track what needs doing. Strike it off when it's done.</p>
+    <div class="date-stamp">
+      <span id="dateStampText"></span>
+      <span class="sync-status" id="syncStatus">Saved</span>
+    </div>
+    <div class="progress-block">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-label" id="progressLabel">0 of 0 done</span>
+    </div>
+  </header>
+
+  <form class="entry-form" id="entryForm">
+    <div class="field field-text">
+      <label for="taskInput">Task</label>
+      <input type="text" id="taskInput" placeholder="Write a new entry…" autocomplete="off" maxlength="140">
+    </div>
+    <div class="field field-tags">
+      <label for="tagsInput">Tags</label>
+      <input type="text" id="tagsInput" placeholder="e.g. work, urgent" autocomplete="off" maxlength="80">
+    </div>
+    <div class="field">
+      <label for="prioritySelect">Priority</label>
+      <select id="prioritySelect">
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+        <option value="low">Low</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dueInput">Due date</label>
+      <input type="date" id="dueInput">
+    </div>
+    <button type="submit" class="add-btn">+ Add Entry</button>
+  </form>
+
+  <div class="controls-row">
+    <div class="search-box">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input type="text" id="searchInput" placeholder="Search entries…">
+    </div>
+    <div class="right-controls">
+      <div class="sort-box">
+        <label for="sortSelect">Sort</label>
+        <select id="sortSelect">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="priority">Priority</option>
+          <option value="due">Due date</option>
+          <option value="alpha">A → Z</option>
+          <option value="manual">Manual (drag)</option>
+        </select>
+      </div>
+      <button type="button" class="select-toggle-btn" id="selectToggleBtn">Select</button>
+    </div>
+  </div>
+
+  <div class="tag-filter-row" id="tagFilterRow"></div>
+
+  <div class="tabs" role="tablist" aria-label="Filter tasks">
+    <button class="tab" role="tab" data-filter="all" aria-pressed="true">All <span id="countAll">0</span></button>
+    <button class="tab" role="tab" data-filter="active" aria-pressed="false">Active <span id="countActive">0</span></button>
+    <button class="tab" role="tab" data-filter="done" aria-pressed="false">Done <span id="countDone">0</span></button>
+  </div>
+
+  <div class="bulk-bar" id="bulkBar" hidden>
+    <span id="bulkCountLabel">0 selected</span>
+    <div class="bulk-actions">
+      <button type="button" class="bulk-btn ghost" id="bulkSelectAllBtn">Select all visible</button>
+      <button type="button" class="bulk-btn" id="bulkMarkDoneBtn">Mark done</button>
+      <button type="button" class="bulk-btn danger" id="bulkDeleteBtn">Delete selected</button>
+      <button type="button" class="bulk-btn ghost" id="bulkCancelBtn">Cancel</button>
+    </div>
+  </div>
+
+  <div class="list-wrap">
+    <ul class="entries" id="entriesList" aria-live="polite"></ul>
+    <p class="empty-state" id="emptyState" hidden></p>
+  </div>
+
+  <div class="ledger-footer">
+    <span id="remainingLabel">0 entries remaining</span>
+    <div class="footer-actions">
+      <button class="clear-done" id="clearDoneBtn">Clear completed</button>
+      <button class="reset-all" id="resetAllBtn">Reset all</button>
+    </div>
+  </div>
+</template>
+
+<script>
+(function(){
+  var STORAGE_KEY = 'daily-ledger-tasks';
+  var tasks = [];
+  var idCounter = 1;
+  var subtaskIdCounter = 1;
+  var currentFilter = 'all';
+  var currentSort = 'newest';
+  var searchQuery = '';
+  var currentTagFilter = null;
+  var editingId = null;
+  var expandedIds = {};
+  var selectMode = false;
+  var selectedIds = {};
+  var pendingDelete = null; // { task, index, timerId }
+  var els = {};
+  var saveTimer = null;
+  var draggedId = null;
+
+  var TAG_PALETTE = ['#B0413E', '#C99A3B', '#4B6B53', '#4A5F73'];
+
+  function byId(id){ return document.getElementById(id); }
+
+  function mountApp(){
+    var root = byId('ledgerRoot');
+    var tpl = byId('appTemplate');
+    root.innerHTML = '';
+    root.appendChild(tpl.content.cloneNode(true));
+
+    els.entryForm = byId('entryForm');
+    els.taskInput = byId('taskInput');
+    els.tagsInput = byId('tagsInput');
+    els.prioritySelect = byId('prioritySelect');
+    els.dueInput = byId('dueInput');
+    els.entriesList = byId('entriesList');
+    els.emptyState = byId('emptyState');
+    els.countAll = byId('countAll');
+    els.countActive = byId('countActive');
+    els.countDone = byId('countDone');
+    els.remainingLabel = byId('remainingLabel');
+    els.clearDoneBtn = byId('clearDoneBtn');
+    els.resetAllBtn = byId('resetAllBtn');
+    els.dateStampText = byId('dateStampText');
+    els.syncStatus = byId('syncStatus');
+    els.progressFill = byId('progressFill');
+    els.progressLabel = byId('progressLabel');
+    els.searchInput = byId('searchInput');
+    els.sortSelect = byId('sortSelect');
+    els.selectToggleBtn = byId('selectToggleBtn');
+    els.tagFilterRow = byId('tagFilterRow');
+    els.bulkBar = byId('bulkBar');
+    els.bulkCountLabel = byId('bulkCountLabel');
+    els.bulkSelectAllBtn = byId('bulkSelectAllBtn');
+    els.bulkMarkDoneBtn = byId('bulkMarkDoneBtn');
+    els.bulkDeleteBtn = byId('bulkDeleteBtn');
+    els.bulkCancelBtn = byId('bulkCancelBtn');
+    els.tabs = document.querySelectorAll('.tab');
+    els.snackbar = byId('snackbar');
+    els.snackbarText = byId('snackbarText');
+    els.snackbarUndoBtn = byId('snackbarUndoBtn');
+
+    setDateStamp();
+    bindEvents();
+    render();
+  }
+
+  function setDateStamp(){
+    var now = new Date();
+    var opts = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
+    els.dateStampText.textContent = now.toLocaleDateString('en-US', opts);
+  }
+
+  function setSyncStatus(state){
+    els.syncStatus.classList.remove('saved', 'error');
+    if (state === 'saving'){ els.syncStatus.textContent = 'Saving…'; }
+    else if (state === 'saved'){ els.syncStatus.textContent = 'Saved'; els.syncStatus.classList.add('saved'); }
+    else if (state === 'error'){ els.syncStatus.textContent = 'Save failed — retrying'; els.syncStatus.classList.add('error'); }
+  }
+
+  function scheduleSave(){
+    setSyncStatus('saving');
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(persistTasks, 400);
+  }
+
+  async function persistTasks(){
+    try{
+      var payload = JSON.stringify({ tasks: tasks, idCounter: idCounter, subtaskIdCounter: subtaskIdCounter });
+      var result = await window.storage.set(STORAGE_KEY, payload, false);
+      if (!result){ setSyncStatus('error'); return; }
+      setSyncStatus('saved');
+    } catch (err){
+      console.error('Ledger save error:', err);
+      setSyncStatus('error');
+    }
+  }
+
+  async function loadTasks(){
+    try{
+      var result = await window.storage.get(STORAGE_KEY, false);
+      if (result && result.value){
+        var parsed = JSON.parse(result.value);
+        tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+        idCounter = typeof parsed.idCounter === 'number' ? parsed.idCounter : (tasks.length + 1);
+        subtaskIdCounter = typeof parsed.subtaskIdCounter === 'number' ? parsed.subtaskIdCounter : 1;
+        tasks.forEach(function(t){
+          if (!Array.isArray(t.tags)) t.tags = [];
+          if (!Array.isArray(t.subtasks)) t.subtasks = [];
+          if (typeof t.notes !== 'string') t.notes = '';
+          if (typeof t.pinned !== 'boolean') t.pinned = false;
+        });
+      }
+    } catch (err){
+      tasks = [];
+      idCounter = 1;
+      subtaskIdCounter = 1;
+    }
+  }
+
+  function priorityWeight(p){ if (p === 'high') return 0; if (p === 'medium') return 1; return 2; }
+
+  function isOverdue(task){
+    if (!task.dueDate || task.done) return false;
+    var today = new Date(); today.setHours(0,0,0,0);
+    var due = new Date(task.dueDate + 'T00:00:00');
+    return due < today;
+  }
+
+  function formatDue(dateStr){
+    var d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  function tagColor(tag){
+    var hash = 0;
+    for (var i = 0; i < tag.length; i++){ hash = (hash * 31 + tag.charCodeAt(i)) >>> 0; }
+    return TAG_PALETTE[hash % TAG_PALETTE.length];
+  }
+
+  function getAllTags(){
+    var set = {};
+    tasks.forEach(function(t){ (t.tags || []).forEach(function(tag){ set[tag] = true; }); });
+    return Object.keys(set).sort();
+  }
+
+  function getFilteredSortedTasks(){
+    var list = tasks.filter(function(t){
+      if (currentFilter === 'active' && t.done) return false;
+      if (currentFilter === 'done' && !t.done) return false;
+      if (currentTagFilter && (t.tags || []).indexOf(currentTagFilter) === -1) return false;
+      if (searchQuery){
+        var q = searchQuery.toLowerCase();
+        var inText = t.text.toLowerCase().indexOf(q) !== -1;
+        var inNotes = (t.notes || '').toLowerCase().indexOf(q) !== -1;
+        var inTags = (t.tags || []).some(function(tag){ return tag.toLowerCase().indexOf(q) !== -1; });
+        if (!inText && !inNotes && !inTags) return false;
+      }
+      return true;
+    });
+
+    function comparator(a, b){
+      if (currentSort === 'newest') return b.createdAt - a.createdAt;
+      if (currentSort === 'oldest') return a.createdAt - b.createdAt;
+      if (currentSort === 'priority') return priorityWeight(a.priority) - priorityWeight(b.priority);
+      if (currentSort === 'alpha') return a.text.localeCompare(b.text);
+      if (currentSort === 'due'){
+        if (!a.dueDate && !b.dueDate) return 0;
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
+        return a.dueDate.localeCompare(b.dueDate);
+      }
+      return 0; // manual: keep array order
+    }
+
+    var pinned = list.filter(function(t){ return t.pinned; });
+    var unpinned = list.filter(function(t){ return !t.pinned; });
+
+    if (currentSort !== 'manual'){
+      pinned = pinned.slice().sort(comparator);
+      unpinned = unpinned.slice().sort(comparator);
+    }
+
+    return pinned.concat(unpinned);
+  }
+
+  function isManualDragEnabled(){
+    return currentSort === 'manual' && currentFilter === 'all' && !searchQuery && !currentTagFilter;
+  }
+
+  function render(){
+    var filtered = getFilteredSortedTasks();
+    els.entriesList.innerHTML = '';
+
+    if (filtered.length === 0){
+      els.emptyState.hidden = false;
+      if (tasks.length === 0){
+        els.emptyState.textContent = 'No entries yet. Add your first task above.';
+      } else if (searchQuery || currentTagFilter){
+        els.emptyState.textContent = 'No entries match the current search or tag filter.';
+      } else {
+        els.emptyState.textContent = 'Nothing here for this filter.';
+      }
+    } else {
+      els.emptyState.hidden = true;
+    }
+
+    var dragEnabled = isManualDragEnabled();
+
+    filtered.forEach(function(task, index){
+      els.entriesList.appendChild(buildEntryEl(task, index, dragEnabled));
+    });
+
+    renderTagFilterChips();
+
+    var total = tasks.length;
+    var doneCount = tasks.filter(function(t){ return t.done; }).length;
+    var activeCount = total - doneCount;
+
+    els.countAll.textContent = total;
+    els.countActive.textContent = activeCount;
+    els.countDone.textContent = doneCount;
+    els.remainingLabel.textContent = activeCount + (activeCount === 1 ? ' entry remaining' : ' entries remaining');
+    els.clearDoneBtn.disabled = doneCount === 0;
+
+    var pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+    els.progressFill.style.width = pct + '%';
+    els.progressLabel.textContent = doneCount + ' of ' + total + ' done (' + pct + '%)';
+
+    renderBulkBar(filtered);
+  }
+
+  function renderTagFilterChips(){
+    var allTags = getAllTags();
+    els.tagFilterRow.innerHTML = '';
+    if (allTags.length === 0) return;
+    allTags.forEach(function(tag){
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'tag-chip' + (currentTagFilter === tag ? ' active' : '');
+      chip.textContent = '#' + tag;
+      chip.addEventListener('click', function(){
+        currentTagFilter = currentTagFilter === tag ? null : tag;
+        render();
+      });
+      els.tagFilterRow.appendChild(chip);
+    });
+  }
+
+  function renderBulkBar(filtered){
+    if (!selectMode){
+      els.bulkBar.hidden = true;
+      return;
+    }
+    els.bulkBar.hidden = false;
+    var count = Object.keys(selectedIds).filter(function(k){ return selectedIds[k]; }).length;
+    els.bulkCountLabel.textContent = count + ' selected';
+    els.bulkMarkDoneBtn.disabled = count === 0;
+    els.bulkDeleteBtn.disabled = count === 0;
+  }
+
+  function buildEntryEl(task, index, dragEnabled){
+    var li = document.createElement('li');
+    li.className = 'entry' + (task.done ? ' done' : '');
+    li.dataset.taskId = task.id;
+
+    if (dragEnabled){
+      li.draggable = true;
+      var handle = document.createElement('span');
+      handle.className = 'drag-handle';
+      handle.textContent = '⋮⋮';
+      handle.title = 'Drag to reorder';
+      li.appendChild(handle);
+
+      li.addEventListener('dragstart', function(e){
+        draggedId = task.id;
+        li.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      li.addEventListener('dragend', function(){
+        li.classList.remove('dragging');
+        draggedId = null;
+      });
+      li.addEventListener('dragover', function(e){
+        e.preventDefault();
+        li.classList.add('drag-over');
+      });
+      li.addEventListener('dragleave', function(){ li.classList.remove('drag-over'); });
+      li.addEventListener('drop', function(e){
+        e.preventDefault();
+        li.classList.remove('drag-over');
+        if (draggedId === null || draggedId === task.id) return;
+        reorderTasks(draggedId, task.id);
+      });
+    }
+
+    var row = document.createElement('div');
+    row.className = 'entry-row';
+
+    var num = document.createElement('span');
+    num.className = 'entry-num';
+    num.textContent = String(index + 1).padStart(2, '0');
+    li.appendChild(num);
+
+    if (selectMode){
+      var selBtn = document.createElement('button');
+      selBtn.type = 'button';
+      selBtn.className = 'select-checkbox' + (selectedIds[task.id] ? ' checked' : '');
+      selBtn.setAttribute('aria-label', 'Select "' + task.text + '"');
+      selBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,8.5 6.5,12 13,4"></polyline></svg>';
+      selBtn.addEventListener('click', function(){
+        selectedIds[task.id] = !selectedIds[task.id];
+        render();
+      });
+      row.appendChild(selBtn);
+    } else {
+      var check = document.createElement('button');
+      check.type = 'button';
+      check.className = 'stamp-check';
+      check.setAttribute('aria-label', task.done ? 'Mark "' + task.text + '" as not done' : 'Mark "' + task.text + '" as done');
+      check.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,8.5 6.5,12 13,4"></polyline></svg>';
+      check.addEventListener('click', function(){ toggleTask(task.id); });
+      row.appendChild(check);
+    }
+
+    var body = document.createElement('div');
+    body.className = 'entry-body';
+
+    var topRow = document.createElement('div');
+    topRow.className = 'entry-top-row';
+
+    var expandBtn = document.createElement('button');
+    expandBtn.type = 'button';
+    expandBtn.className = 'expand-btn' + (expandedIds[task.id] ? ' open' : '');
+    expandBtn.setAttribute('aria-label', expandedIds[task.id] ? 'Collapse details' : 'Expand details');
+    expandBtn.textContent = '▶';
+    expandBtn.addEventListener('click', function(){
+      expandedIds[task.id] = !expandedIds[task.id];
+      render();
+    });
+    topRow.appendChild(expandBtn);
+
+    var dot = document.createElement('span');
+    dot.className = 'priority-dot priority-' + task.priority;
+    dot.title = task.priority.charAt(0).toUpperCase() + task.priority.slice(1) + ' priority';
+    topRow.appendChild(dot);
+
+    if (editingId === task.id){
+      var editInput = document.createElement('input');
+      editInput.type = 'text';
+      editInput.className = 'edit-input';
+      editInput.value = task.text;
+      editInput.maxLength = 140;
+      topRow.appendChild(editInput);
+      setTimeout(function(){ editInput.focus(); editInput.select(); }, 0);
+
+      function commitEdit(){
+        var newText = editInput.value.trim();
+        if (newText) task.text = newText;
+        editingId = null;
+        scheduleSave();
+        render();
+      }
+      editInput.addEventListener('blur', commitEdit);
+      editInput.addEventListener('keydown', function(e){
+        if (e.key === 'Enter'){ e.preventDefault(); commitEdit(); }
+        if (e.key === 'Escape'){ e.preventDefault(); editingId = null; render(); }
+      });
+    } else {
+      var text = document.createElement('span');
+      text.className = 'entry-text';
+      text.textContent = task.text;
+      text.title = 'Click to edit';
+      text.addEventListener('click', function(){ editingId = task.id; render(); });
+      topRow.appendChild(text);
+
+      if (task.done){
+        var stamp = document.createElement('span');
+        stamp.className = 'done-stamp';
+        stamp.textContent = 'DONE';
+        topRow.appendChild(stamp);
+      }
+    }
+
+    var pinBtn = document.createElement('button');
+    pinBtn.type = 'button';
+    pinBtn.className = 'pin-btn' + (task.pinned ? ' pinned' : '');
+    pinBtn.setAttribute('aria-label', task.pinned ? 'Unpin entry' : 'Pin entry to top');
+    pinBtn.textContent = '★';
+    pinBtn.addEventListener('click', function(){
+      task.pinned = !task.pinned;
+      scheduleSave();
+      render();
+    });
+    topRow.appendChild(pinBtn);
+
+    body.appendChild(topRow);
+
+    var doneSubtasks = (task.subtasks || []).filter(function(s){ return s.done; }).length;
+    var totalSubtasks = (task.subtasks || []).length;
+
+    if (task.dueDate || (task.tags && task.tags.length) || totalSubtasks > 0){
+      var metaRow = document.createElement('div');
+      metaRow.className = 'meta-row';
+
+      if (task.dueDate){
+        var badge = document.createElement('span');
+        badge.className = 'due-badge' + (isOverdue(task) ? ' overdue' : '');
+        badge.textContent = (isOverdue(task) ? 'Overdue · ' : 'Due ') + formatDue(task.dueDate);
+        metaRow.appendChild(badge);
+      }
+
+      (task.tags || []).forEach(function(tag){
+        var pill = document.createElement('span');
+        pill.className = 'tag-pill';
+        pill.style.background = tagColor(tag);
+        pill.textContent = '#' + tag;
+        metaRow.appendChild(pill);
+      });
+
+      if (totalSubtasks > 0){
+        var subBadge = document.createElement('span');
+        subBadge.className = 'subtask-progress-badge';
+        subBadge.textContent = '☑ ' + doneSubtasks + '/' + totalSubtasks;
+        metaRow.appendChild(subBadge);
+      }
+
+      body.appendChild(metaRow);
+    }
+
+    if (expandedIds[task.id]){
+      body.appendChild(buildDetailsPanel(task));
+    }
+
+    row.appendChild(body);
+
+    var actions = document.createElement('div');
+    actions.className = 'entry-actions';
+
+    var dupBtn = document.createElement('button');
+    dupBtn.type = 'button';
+    dupBtn.className = 'icon-btn';
+    dupBtn.setAttribute('aria-label', 'Duplicate "' + task.text + '"');
+    dupBtn.textContent = '⧉';
+    dupBtn.addEventListener('click', function(){ duplicateTask(task.id); });
+    actions.appendChild(dupBtn);
+
+    var editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'icon-btn';
+    editBtn.setAttribute('aria-label', 'Edit "' + task.text + '"');
+    editBtn.textContent = '✎';
+    editBtn.addEventListener('click', function(){ editingId = task.id; render(); });
+    actions.appendChild(editBtn);
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'icon-btn';
+    del.setAttribute('aria-label', 'Delete "' + task.text + '"');
+    del.textContent = '×';
+    del.addEventListener('click', function(){ deleteTask(task.id); });
+    actions.appendChild(del);
+
+    row.appendChild(actions);
+    li.appendChild(row);
+
+    return li;
+  }
+
+  function buildDetailsPanel(task){
+    var panel = document.createElement('div');
+    panel.className = 'details-panel';
+
+    // Notes
+    var notesLabel = document.createElement('p');
+    notesLabel.className = 'details-block-label';
+    notesLabel.textContent = 'Notes';
+    panel.appendChild(notesLabel);
+
+    var notesArea = document.createElement('textarea');
+    notesArea.className = 'notes-textarea';
+    notesArea.placeholder = 'Add details, links, or context…';
+    notesArea.value = task.notes || '';
+    notesArea.addEventListener('blur', function(){
+      task.notes = notesArea.value;
+      scheduleSave();
+    });
+    panel.appendChild(notesArea);
+
+    // Tags
+    var tagsLabel = document.createElement('p');
+    tagsLabel.className = 'details-block-label';
+    tagsLabel.textContent = 'Tags';
+    panel.appendChild(tagsLabel);
+
+    var tagsEditor = document.createElement('div');
+    tagsEditor.className = 'tags-editor';
+
+    (task.tags || []).forEach(function(tag){
+      var pill = document.createElement('span');
+      pill.className = 'tag-pill tag-pill-removable';
+      pill.style.background = tagColor(tag);
+      var label = document.createElement('span');
+      label.textContent = '#' + tag;
+      pill.appendChild(label);
+      var xBtn = document.createElement('button');
+      xBtn.type = 'button';
+      xBtn.className = 'tag-remove-x';
+      xBtn.setAttribute('aria-label', 'Remove tag ' + tag);
+      xBtn.textContent = '×';
+      xBtn.addEventListener('click', function(){
+        task.tags = task.tags.filter(function(t){ return t !== tag; });
+        scheduleSave();
+        render();
+      });
+      pill.appendChild(xBtn);
+      tagsEditor.appendChild(pill);
+    });
+
+    var tagInput = document.createElement('input');
+    tagInput.type = 'text';
+    tagInput.className = 'tag-add-input';
+    tagInput.placeholder = '+ add tag';
+    tagInput.maxLength = 24;
+    tagInput.addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){
+        e.preventDefault();
+        var val = tagInput.value.trim().toLowerCase().replace(/\s+/g, '-');
+        if (val && (!task.tags || task.tags.indexOf(val) === -1)){
+          task.tags = (task.tags || []).concat([val]);
+          scheduleSave();
+          render();
+        } else {
+          tagInput.value = '';
+        }
+      }
+    });
+    tagsEditor.appendChild(tagInput);
+    panel.appendChild(tagsEditor);
+
+    // Subtasks
+    var subLabel = document.createElement('p');
+    subLabel.className = 'details-block-label';
+    subLabel.textContent = 'Subtasks';
+    panel.appendChild(subLabel);
+
+    var subBlock = document.createElement('div');
+    subBlock.className = 'subtasks-block';
+
+    (task.subtasks || []).forEach(function(sub){
+      var row = document.createElement('div');
+      row.className = 'subtask-row';
+
+      var subCheck = document.createElement('button');
+      subCheck.type = 'button';
+      subCheck.className = 'subtask-check' + (sub.done ? ' done' : '');
+      subCheck.setAttribute('aria-label', sub.done ? 'Mark "' + sub.text + '" as not done' : 'Mark "' + sub.text + '" as done');
+      subCheck.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,8.5 6.5,12 13,4"></polyline></svg>';
+      subCheck.addEventListener('click', function(){
+        sub.done = !sub.done;
+        scheduleSave();
+        render();
+      });
+      row.appendChild(subCheck);
+
+      var subText = document.createElement('span');
+      subText.className = 'subtask-text' + (sub.done ? ' done' : '');
+      subText.textContent = sub.text;
+      row.appendChild(subText);
+
+      var subDel = document.createElement('button');
+      subDel.type = 'button';
+      subDel.className = 'subtask-del';
+      subDel.setAttribute('aria-label', 'Delete subtask "' + sub.text + '"');
+      subDel.textContent = '×';
+      subDel.addEventListener('click', function(){
+        task.subtasks = task.subtasks.filter(function(s){ return s.id !== sub.id; });
+        scheduleSave();
+        render();
+      });
+      row.appendChild(subDel);
+
+      subBlock.appendChild(row);
+    });
+
+    var addRow = document.createElement('div');
+    addRow.className = 'subtask-add-row';
+
+    var subInput = document.createElement('input');
+    subInput.type = 'text';
+    subInput.placeholder = 'Add a subtask…';
+    subInput.maxLength = 100;
+
+    var subAddBtn = document.createElement('button');
+    subAddBtn.type = 'button';
+    subAddBtn.className = 'subtask-add-btn';
+    subAddBtn.textContent = 'Add';
+
+    function commitSubtask(){
+      var val = subInput.value.trim();
+      if (!val) return;
+      if (!task.subtasks) task.subtasks = [];
+      task.subtasks.push({ id: subtaskIdCounter++, text: val, done: false });
+      subInput.value = '';
+      scheduleSave();
+      render();
+    }
+
+    subAddBtn.addEventListener('click', commitSubtask);
+    subInput.addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){ e.preventDefault(); commitSubtask(); }
+    });
+
+    addRow.appendChild(subInput);
+    addRow.appendChild(subAddBtn);
+    subBlock.appendChild(addRow);
+
+    panel.appendChild(subBlock);
+
+    return panel;
+  }
+
+  function reorderTasks(draggedTaskId, targetTaskId){
+    var fromIndex = tasks.findIndex(function(t){ return t.id === draggedTaskId; });
+    var toIndex = tasks.findIndex(function(t){ return t.id === targetTaskId; });
+    if (fromIndex === -1 || toIndex === -1) return;
+    var moved = tasks.splice(fromIndex, 1)[0];
+    tasks.splice(toIndex, 0, moved);
+    scheduleSave();
+    render();
+  }
+
+  function addTask(text, priority, dueDate, tagsRaw){
+    var trimmed = text.trim();
+    if (!trimmed) return;
+    var tags = (tagsRaw || '').split(',').map(function(t){ return t.trim().toLowerCase().replace(/\s+/g, '-'); }).filter(Boolean);
+    tasks.unshift({
+      id: idCounter++,
+      text: trimmed,
+      done: false,
+      priority: priority || 'medium',
+      dueDate: dueDate || null,
+      createdAt: Date.now(),
+      pinned: false,
+      tags: tags,
+      notes: '',
+      subtasks: []
+    });
+    scheduleSave();
+    render();
+  }
+
+  function duplicateTask(id){
+    var t = tasks.find(function(t){ return t.id === id; });
+    if (!t) return;
+    var copy = JSON.parse(JSON.stringify(t));
+    copy.id = idCounter++;
+    copy.text = t.text + ' (copy)';
+    copy.done = false;
+    copy.createdAt = Date.now();
+    copy.subtasks = (copy.subtasks || []).map(function(s){ return { id: subtaskIdCounter++, text: s.text, done: false }; });
+    var index = tasks.findIndex(function(t){ return t.id === id; });
+    tasks.splice(index + 1, 0, copy);
+    scheduleSave();
+    render();
+  }
+
+  function toggleTask(id){
+    var t = tasks.find(function(t){ return t.id === id; });
+    if (t) t.done = !t.done;
+    scheduleSave();
+    render();
+  }
+
+  function showSnackbar(text){
+    els.snackbarText.textContent = text;
+    els.snackbar.classList.add('visible');
+  }
+
+  function hideSnackbar(){
+    els.snackbar.classList.remove('visible');
+  }
+
+  function finalizePendingDelete(){
+    if (!pendingDelete) return;
+    clearTimeout(pendingDelete.timerId);
+    pendingDelete = null;
+    scheduleSave();
+    hideSnackbar();
+  }
+
+  function deleteTask(id){
+    if (pendingDelete) finalizePendingDelete();
+    var index = tasks.findIndex(function(t){ return t.id === id; });
+    if (index === -1) return;
+    var task = tasks[index];
+    tasks.splice(index, 1);
+    delete selectedIds[id];
+    render();
+
+    var timerId = setTimeout(function(){
+      pendingDelete = null;
+      scheduleSave();
+      hideSnackbar();
+    }, 5000);
+
+    pendingDelete = { task: task, index: index, timerId: timerId };
+    showSnackbar('Deleted "' + (task.text.length > 40 ? task.text.slice(0, 40) + '…' : task.text) + '"');
+  }
+
+  function undoDelete(){
+    if (!pendingDelete) return;
+    clearTimeout(pendingDelete.timerId);
+    var insertAt = Math.min(pendingDelete.index, tasks.length);
+    tasks.splice(insertAt, 0, pendingDelete.task);
+    pendingDelete = null;
+    hideSnackbar();
+    scheduleSave();
+    render();
+  }
+
+  function bindEvents(){
+    els.entryForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      addTask(els.taskInput.value, els.prioritySelect.value, els.dueInput.value, els.tagsInput.value);
+      els.taskInput.value = '';
+      els.dueInput.value = '';
+      els.tagsInput.value = '';
+      els.prioritySelect.value = 'medium';
+      els.taskInput.focus();
+    });
+
+    els.clearDoneBtn.addEventListener('click', function(){
+      tasks = tasks.filter(function(t){ return !t.done; });
+      scheduleSave();
+      render();
+    });
+
+    els.resetAllBtn.addEventListener('click', function(){
+      if (tasks.length === 0) return;
+      var confirmed = window.confirm('Clear every entry from the ledger? This cannot be undone.');
+      if (!confirmed) return;
+      tasks = [];
+      selectedIds = {};
+      scheduleSave();
+      render();
+    });
+
+    els.searchInput.addEventListener('input', function(){
+      searchQuery = els.searchInput.value;
+      render();
+    });
+
+    els.sortSelect.addEventListener('change', function(){
+      currentSort = els.sortSelect.value;
+      render();
+    });
+
+    els.selectToggleBtn.addEventListener('click', function(){
+      selectMode = !selectMode;
+      els.selectToggleBtn.classList.toggle('active', selectMode);
+      els.selectToggleBtn.textContent = selectMode ? 'Selecting…' : 'Select';
+      if (!selectMode) selectedIds = {};
+      render();
+    });
+
+    els.bulkSelectAllBtn.addEventListener('click', function(){
+      var filtered = getFilteredSortedTasks();
+      filtered.forEach(function(t){ selectedIds[t.id] = true; });
+      render();
+    });
+
+    els.bulkMarkDoneBtn.addEventListener('click', function(){
+      tasks.forEach(function(t){ if (selectedIds[t.id]) t.done = true; });
+      scheduleSave();
+      render();
+    });
+
+    els.bulkDeleteBtn.addEventListener('click', function(){
+      var idsToDelete = Object.keys(selectedIds).filter(function(k){ return selectedIds[k]; }).map(Number);
+      if (idsToDelete.length === 0) return;
+      var confirmed = window.confirm('Delete ' + idsToDelete.length + ' selected ' + (idsToDelete.length === 1 ? 'entry' : 'entries') + '? This cannot be undone.');
+      if (!confirmed) return;
+      tasks = tasks.filter(function(t){ return idsToDelete.indexOf(t.id) === -1; });
+      selectedIds = {};
+      scheduleSave();
+      render();
+    });
+
+    els.bulkCancelBtn.addEventListener('click', function(){
+      selectMode = false;
+      selectedIds = {};
+      els.selectToggleBtn.classList.remove('active');
+      els.selectToggleBtn.textContent = 'Select';
+      render();
+    });
+
+    els.tabs.forEach(function(tab){
+      tab.addEventListener('click', function(){
+        currentFilter = tab.getAttribute('data-filter');
+        els.tabs.forEach(function(t){ t.setAttribute('aria-pressed', t === tab ? 'true' : 'false'); });
+        render();
+      });
+    });
+
+    els.snackbarUndoBtn.addEventListener('click', undoDelete);
+  }
+
+  async function init(){
+    await loadTasks();
+    mountApp();
+  }
+
+  init();
+})();
+</script>
+
+</body>
+</html>
